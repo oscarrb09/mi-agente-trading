@@ -34,7 +34,8 @@ module.exports = async function handler(req, res) {
     for (const activo of ["BTC", "ETH"]) {
       const producto = `${activo}-USD`;
       try {
-        const velas1H = await obtenerVelas(producto, 200);
+        // 240 velas de 1H permiten formar suficientes velas completas de 4H.
+        const velas1H = await obtenerVelas(producto, 240);
         const velas4H = agruparEn4H(velas1H);
         const evaluacion = evaluarActivo(velas1H, velas4H);
         resultados.push(`${activo}: ${evaluacion.estado} — ${evaluacion.mensaje}`);
