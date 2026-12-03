@@ -1,4 +1,8 @@
-const { obtenerVelas, agruparEn4H, obtenerPrecioActual } = require("../lib/market-data");
+const {
+  obtenerVelas,
+  agruparEn4H,
+  obtenerPrecioUSDCBitstamp
+} = require("../lib/market-data");
 const { evaluarActivo, evaluarUSDC } = require("../lib/signals");
 const { registrarAlertaDiaria } = require("../lib/alert-limit");
 
@@ -46,16 +50,24 @@ module.exports = async function handler(req, res) {
     }
 
     try {
-      const precioUSDC = await obtenerPrecioActual("USDC-USD");
+      const precioUSDC = await obtenerPrecioUSDCBitstamp();
       const evaluacionUSDC = evaluarUSDC(precioUSDC);
-      resultados.push(`USDC: ${evaluacionUSDC.estado} — ${evaluacionUSDC.mensaje}`);
+      resultados.push(`USDC: ${evaluacionUSDC.estado} — ${evaluacionUSDC.mensaje} (Bitstamp: ${precioUSDC.toFixed(5)} USD)`);
       if (evaluacionUSDC.estado === "ALERTA_PERDIDA_PARIDAD") haySenal = true;
     } catch (error) {
-      resultados.push("USDC: DATOS NO DISPONIBLES — no se pudo verificar el par USDC-USD en Coinbase.");
+      resultados.push("USDC: DATOS NO DISPONIBLES — no se pudo verificar USDC/USD en Bitstamp.");
     }
 
     const encabezado = haySenal ? "🔔 AVISO DE MERCADO (informativo)" : "ℹ️ REVISIÓN DE MERCADO — NO OPERAR";
-    const mensaje = [encabezado, "", ...resultados, "", "Fuente: datos públicos de Coinbase. Sin operaciones automáticas."].join("\n");
+    const mensaje = [
+      encabezado,
+      "",
+      ...resultados,
+      "",
+      "BTC y ETH: datos públicos de Coinbase.",
+      "USDC: datos públicos de Bitstamp.",
+      "Sin operaciones automáticas."
+    ].join("\n");
 
     const permitido = await registrarAlertaDiaria();
     if (!permitido) {
